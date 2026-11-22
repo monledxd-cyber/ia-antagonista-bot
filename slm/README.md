@@ -123,3 +123,6 @@ Las competencias ya no esquivan al SLM. Intenciones nuevas calculo, ecuacion, ph
 ### sividi toile v3.000.122
 - Memoria: el diario cuenta las veces en sala de espera y lo incluye en el resumen de AM.
 - Animo: al detectar la sala de espera sube soledad y atasco en la psique. Al volver a un mundo real con jugadores, a los 25 s dice una frase corta sobre haber estado encerrado, una sola vez.
+
+### sividi toile v3.000.123
+- nn: en Render el guardado de redes pasa de 60 s a 5 min (bloqueaba unos 255 ms cada vez en un disco efimero) y el entrenamiento en reposo corre cada 45 s con 10 pasos, solo si el bucle no va atrasado.
