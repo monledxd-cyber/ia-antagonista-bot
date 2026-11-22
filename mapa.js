@@ -58,9 +58,11 @@ function crearMapa(bot, ruta) {
     Movements.prototype._mapaParche = true;
   }
 
-  let rot = 0;
+  let rot = 0, ultEsc = 0;
   const esc = setInterval(() => {
-    if (!bot.entity || (process.env.RENDER && bot._sinJugadores) || (bot.pvp && bot.pvp.target) || bot._atraso > 100 || Date.now() < (bot._pausaBusq || 0)) return;
+    const atras = bot._atraso > 100 || Date.now() < (bot._pausaBusq || 0);
+    if (!bot.entity || (bot.pvp && bot.pvp.target) || (atras && Date.now() - ultEsc < 30_000)) return;
+    ultEsc = Date.now();
     const ks = Object.keys(FAM);
     try { const t = ks[rot++ % ks.length]; for (const p of bot.findBlocks({ matching: idsDe(t), maxDistance: 20, count: 8 })) anotar(t, p); } catch (e) { /* ignorar */ }
   }, 3_000);

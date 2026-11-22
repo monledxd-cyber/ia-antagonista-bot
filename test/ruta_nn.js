@@ -25,5 +25,16 @@ assert.ok(Math.abs(b.predecir(facil) - a.predecir(facil)) < 1e-9 && b.resumen().
 const bot = { entity: { position: { x: 0, y: 60, z: 0 } }, _atraso: 0 };
 const x1 = b.rasgos(bot, { x: 40, y: 70, z: 0 }, false);
 assert.deepStrictEqual(x1.slice(0, 4), [1, 1, 1, 0]);
+const c = R.crear('/tmp/claude-0/ruta_nn_test2.json');
+const pos = { x: 5, y: 60, z: 5 };
+for (let i = 0; i < 300; i++) c.resultado(dificil, pos, false, 'NoPath');
+assert.ok(c.predecir(dificil) < R.UMBRAL && c.resumen().tasa < 0.25, 'aprendio que todo falla');
+let t = 0; for (let i = 0; i < 100; i++) if (c.debeIntentar(dificil)) t++;
+assert.strictEqual(t, 100, 'si casi todo falla (sala de espera, mundo cerrado) no se salta nada');
+const d = R.crear('/tmp/claude-0/ruta_nn_test3.json');
+d.resultado(facil, pos, false, 'GoalChanged'); d.resultado(facil, pos, false, 'PathStopped'); d.resultado(facil, pos, false);
+assert.strictEqual(d.resumen().muestras, 0, 'cancelaciones ajenas no cuentan como fallo');
+d.resultado(facil, pos, false, 'NoPath'); d.resultado(facil, pos, true);
+assert.strictEqual(d.resumen().muestras, 2);
 console.log('OK: ruta_nn');
 process.exit(0);

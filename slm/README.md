@@ -129,3 +129,11 @@ Las competencias ya no esquivan al SLM. Intenciones nuevas calculo, ecuacion, ph
 
 ### sividi toile v3.000.124
 - ruta_nn.js: red neuronal minima (7 entradas, 8 ocultas, 1 salida, SGD en linea) que aprende si irCerca llega al destino a partir de distancia, desnivel, camino directo libre, fallos recientes cerca y atraso del bucle. Con 40 muestras o mas y probabilidad menor a 0,07 se salta el calculo de ruta, salvo un 10 % de exploracion. Se guarda en ruta_nn_am.json (y en el gist). IA_RUTA_NN=0 la desactiva. /panel muestra muestras, intentos y rutas saltadas.
+
+### sividi toile v3.000.125
+- Revision de capacidad perdida por las optimizaciones:
+  - mapa, claves y estructuras vuelven a escanear aunque no haya jugadores cerca. Si el bucle va atrasado, se espera como maximo 30, 40 y 60 s en vez de no escanear nunca.
+  - findBlock ya no se limita a 24 bloques en Render. buscarVar llega a 48 bloques (64 fuera de Render) y durante una pausa busca a 24 en vez de devolver nada, para no creer que no hay arboles y salir a explorar.
+  - nn: entrenamiento en reposo cada 30 s con 20 pasos (cada 2 min como minimo aunque haya atraso), guardado cada 2,5 min y al recibir SIGTERM.
+  - ruta_nn: no aprende ni salta rutas si esta atrapado; ignora cancelaciones ajenas (GoalChanged, PathStopped); no salta nada si la tasa de exito reciente es menor a 0,25.
+  - camino directo cede el control si hay combate, si recibe dano o si otro modulo fija una meta.

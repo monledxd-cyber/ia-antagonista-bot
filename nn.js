@@ -11,6 +11,7 @@ const TAU = process.env.IA_NN_TAU === undefined ? 0.004 : Number(process.env.IA_
 const NSTEP = Math.max(1, Number(process.env.IA_NN_NSTEP) || 1);
 const TICK_MS = Number(process.env.IA_NN_MS) || 400;
 
+let nnGuardar = null, nnSigterm = false;
 function rnn(w) {
   const F = (x) => Float64Array.from(x);
   const r = (n, s) => Float64Array.from({ length: n }, () => (Math.random() - 0.5) * 2 * s);
@@ -399,7 +400,7 @@ function crearNN(bot, ruta, rutaDatos) {
   }
   const it = setInterval(() => {
     decidir();
-    if (!(bot.pvp && bot.pvp.target) && Date.now() - ultLibre > (process.env.RENDER ? 45000 : 15000) && !(bot._atraso > 100)) { ultLibre = Date.now(); entrenar(process.env.RENDER ? 10 : 20); }
+    if (!(bot.pvp && bot.pvp.target) && Date.now() - ultLibre > (process.env.RENDER ? 30000 : 15000) && (!(bot._atraso > 100) || Date.now() - ultLibre > 120000)) { ultLibre = Date.now(); entrenar(20); }
   }, TICK_MS);
   let hpPrev = null;
   bot.on('health', () => { const v = bot.health; if (hpPrev !== null && v < hpPrev && Date.now() - ultTick > 120) decidir(); hpPrev = v; });
@@ -408,7 +409,9 @@ function crearNN(bot, ruta, rutaDatos) {
     if (!sucio) return;
     try { fs.writeFileSync(ruta, JSON.stringify({ m: ser(red.m), ms: redes.slice(1).map((r) => ser(r.m)), mt: objetivos.map((r) => ser(r.m)), st })); if (sucioEps || ++gDat % 10 === 0 || !fs.existsSync(rutaDatos)) { fs.writeFileSync(rutaDatos, JSON.stringify(eps)); sucioEps = false; } sucio = false; } catch (e) { /* ignorar */ }
   };
-  const gt = setInterval(guardar, process.env.RENDER ? 300_000 : 60_000);
+  const gt = setInterval(guardar, process.env.RENDER ? 150_000 : 60_000);
+  nnGuardar = guardar;
+  if (!nnSigterm) { nnSigterm = true; process.prependOnceListener('SIGTERM', () => { try { if (nnGuardar) nnGuardar(); } catch (e) { /* ignorar */ } }); }
   bot.once('end', () => { clearInterval(it); clearInterval(gt); guardar(); });
 
   const api = {

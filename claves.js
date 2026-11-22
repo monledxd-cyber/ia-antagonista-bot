@@ -9,8 +9,10 @@ function crearClaves(bot) {
   const ids = () => NOMBRES.map((n) => bot.registry.blocksByName[n]).filter(Boolean).map((b) => b.id);
   let mapa = new Map(), sucio = false;
   try { for (const c of JSON.parse(fs.readFileSync(ARCH, 'utf8'))) mapa.set(c.x + ',' + c.y + ',' + c.z, c); } catch (e) { mapa = new Map(); }
+  let ultEsc = 0;
   const escanear = () => {
-    if (!bot.entity || (process.env.RENDER && bot._sinJugadores) || (bot.pvp && bot.pvp.target) || bot._atraso > 100) return;
+    if (!bot.entity || (bot.pvp && bot.pvp.target) || (bot._atraso > 100 && Date.now() - ultEsc < 40_000)) return;
+    ultEsc = Date.now();
     let pos;
     try { pos = bot.findBlocks({ matching: ids(), maxDistance: 24, count: 60 }); } catch (e) { return; }
     for (const p of pos) {

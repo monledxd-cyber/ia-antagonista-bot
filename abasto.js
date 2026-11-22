@@ -191,8 +191,8 @@ function crearAbasto(bot, o) {
       } catch (e) { /* ignorar */ }
       delete hallado[nombre];
     }
-    if (t0 < proxBusqueda || t0 < (bot._pausaBusq || 0)) return null;
-    const tope = process.env.RENDER ? 32 : 64;
+    const pausa = t0 < proxBusqueda || t0 < (bot._pausaBusq || 0);
+    const tope = pausa ? 24 : process.env.RENDER ? 48 : 64;
     let b = null;
     for (const rr of [16, 32, 48, 64]) {
       b = bot.findBlock({ maxDistance: Math.min(rr, r, tope), matching: ids });

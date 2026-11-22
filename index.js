@@ -1377,22 +1377,23 @@ function irCerca(bot, pos, ms = 12000) {
   return new Promise(resolve => {
     let hecho = false;
     let rx = null;
-    if (process.env.IA_RUTA_NN !== '0') {
+    const atrapado = bot._sala || (bot._atrapadoHasta || 0) > Date.now();
+    if (process.env.IA_RUTA_NN !== '0' && !atrapado) {
       try {
         if (!rutaNN) { rutaNN = require('./ruta_nn').crear(); const g = setInterval(() => { rutaNN.guardar(); diag.estado.rutaNN = rutaNN.resumen(); }, 120000); if (g.unref) g.unref(); }
         rx = rutaNN.rasgos(bot, pos, require('./camino').trazado(bot, pos, 2));
         if (!rutaNN.debeIntentar(rx)) { diag.estado.rutaNN = rutaNN.resumen(); return resolve(false); }
       } catch (e) { rx = null; }
     }
-    const fin = (v) => {
+    const fin = (v, motivo) => {
       if (hecho) return;
       hecho = true; clearTimeout(t);
-      if (rx) { try { rutaNN.resultado(rx, pos, v); } catch (e) { /* ignorar */ } }
+      if (rx) { try { rutaNN.resultado(rx, pos, v, motivo); } catch (e) { /* ignorar */ } }
       try { bot.pathfinder.setGoal(null); } catch (e) { /* ignorar */ }
       resolve(v);
     };
-    const t = setTimeout(() => fin(false), ms);
-    const ir = () => bot.pathfinder.goto(new goals.GoalNear(pos.x, pos.y, pos.z, 2)).then(() => fin(true), () => fin(false));
+    const t = setTimeout(() => fin(false, 'Tiempo'), ms);
+    const ir = () => bot.pathfinder.goto(new goals.GoalNear(pos.x, pos.y, pos.z, 2)).then(() => fin(true), (e) => fin(false, e && e.name));
     if (process.env.IA_CAMINO_DIRECTO === '0') return ir();
     require('./camino').directo(bot, pos, 2).then((r) => { if (hecho) return; if (r) fin(true); else ir(); }, ir);
   });

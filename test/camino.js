@@ -27,6 +27,10 @@ const mov = setInterval(() => { if (adelante) bot.entity.position.x += 0.4; }, 1
   assert.strictEqual(adelante, false, 'suelta la tecla');
   muro = 4; bot.entity.position.x = 0.5;
   assert.strictEqual(await directo(bot, new Vec3(8, 0, 0), 2), null, 'sin camino directo devuelve null');
+  bot.entity.position.x = 0.5; bot.pvp = { target: {} };
+  assert.strictEqual(await directo(bot, new Vec3(8, 0, 0), 2), null, 'en combate no camina a ciegas');
+  bot.pvp = null; bot.entity.position.x = 0.5; bot.pathfinder.goal = {};
+  assert.strictEqual(await directo(bot, new Vec3(8, 0, 0), 2), null, 'si otro modulo toma el control, cede');
   clearInterval(mov);
   console.log('OK: camino');
   process.exit(0);

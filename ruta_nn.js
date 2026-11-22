@@ -1,7 +1,7 @@
 const fs = require('fs');
 const NI = 7, NH = 8;
 const ARCH = process.env.IA_RUTA_NN_ARCH || 'ruta_nn_am.json';
-const MIN_MUESTRAS = 40, UMBRAL = 0.07, EXPLORAR = 0.1;
+const MIN_MUESTRAS = 40, UMBRAL = 0.07, EXPLORAR = 0.1, TASA_MIN = 0.25, MOTIVOS = new Set(['NoPath', 'Timeout', 'Tiempo']);
 
 function nueva() {
   const r = () => (Math.random() - 0.5) * 0.6;
@@ -43,21 +43,23 @@ function crear(archivo = ARCH) {
   }
 
   function debeIntentar(x) {
-    if (m.n < MIN_MUESTRAS) return true;
+    if (m.n < MIN_MUESTRAS || (m.tasa === undefined ? 0.5 : m.tasa) < TASA_MIN) return true;
     if (predecir(x) >= UMBRAL) return true;
     if (Math.random() < EXPLORAR) return true;
     st.saltadas++;
     return false;
   }
 
-  function resultado(x, pos, ok) {
+  function resultado(x, pos, ok, motivo) {
+    if (!ok && !MOTIVOS.has(motivo)) return;
     st.intentos++;
     aprender(x, ok ? 1 : 0);
+    m.tasa = 0.97 * (m.tasa === undefined ? 0.5 : m.tasa) + 0.03 * (ok ? 1 : 0);
     if (!ok) fallos.push({ x: pos.x, y: pos.y, z: pos.z, t: Date.now() });
   }
 
   function guardar() { if (!sucio) return; try { fs.writeFileSync(archivo, JSON.stringify(m)); sucio = false; } catch (e) { /* ignorar */ } }
-  const resumen = () => ({ muestras: m.n, intentos: st.intentos, saltadas: st.saltadas });
+  const resumen = () => ({ muestras: m.n, intentos: st.intentos, saltadas: st.saltadas, tasa: +(m.tasa === undefined ? 0.5 : m.tasa).toFixed(2) });
   return { predecir, aprender, rasgos, debeIntentar, resultado, guardar, resumen, modelo: () => m };
 }
 module.exports = { crear, NI, NH, MIN_MUESTRAS, UMBRAL };

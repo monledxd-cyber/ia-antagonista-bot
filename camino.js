@@ -22,11 +22,13 @@ function directo(bot, pos, radio = 2) {
     const centro = (p) => ({ x: p.x + 0.5, y: p.y + 0.5, z: p.z + 0.5 });
     const c = centro(pos), t0 = Date.now();
     let ult = bot.entity.position.clone(), tUlt = t0;
+    const hp0 = bot.health;
     try { bot.pathfinder.setGoal(null); } catch (e) { /* ignorar */ }
     const fin = (v) => { clearInterval(it); try { bot.setControlState('forward', false); bot.setControlState('sprint', false); } catch (e) { /* ignorar */ } resolve(v); };
     const it = setInterval(() => {
       try {
         if (!bot.entity) return fin(null);
+        if (bot.health < hp0 - 0.5 || (bot.pvp && bot.pvp.target) || (bot.pathfinder && bot.pathfinder.goal)) return fin(null);
         const p = bot.entity.position, d = Math.hypot(c.x - p.x, c.z - p.z);
         if (d <= radio + 0.2) return fin(true);
         if (Date.now() - t0 > 1500 + d * 450) return fin(null);
