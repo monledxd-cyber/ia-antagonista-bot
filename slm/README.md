@@ -126,3 +126,6 @@ Las competencias ya no esquivan al SLM. Intenciones nuevas calculo, ecuacion, ph
 
 ### sividi toile v3.000.123
 - nn: en Render el guardado de redes pasa de 60 s a 5 min (bloqueaba unos 255 ms cada vez en un disco efimero) y el entrenamiento en reposo corre cada 45 s con 10 pasos, solo si el bucle no va atrasado.
+
+### sividi toile v3.000.124
+- ruta_nn.js: red neuronal minima (7 entradas, 8 ocultas, 1 salida, SGD en linea) que aprende si irCerca llega al destino a partir de distancia, desnivel, camino directo libre, fallos recientes cerca y atraso del bucle. Con 40 muestras o mas y probabilidad menor a 0,07 se salta el calculo de ruta, salvo un 10 % de exploracion. Se guarda en ruta_nn_am.json (y en el gist). IA_RUTA_NN=0 la desactiva. /panel muestra muestras, intentos y rutas saltadas.

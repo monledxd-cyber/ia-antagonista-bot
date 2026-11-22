@@ -129,7 +129,7 @@ const lastCall = new Map(); // nombre -> timestamp
 const trampaLastUse = new Map(); // nombre -> timestamp de la ultima trampa activada
 const historialJugador = new Map(); // nombre -> { interacciones, ultimasRespuestas: [], eventos: [] }
 const persist = require('./persist');
-const RUTAS_MEM = [process.env.IA_MEMORIA || 'memoria_jugadores.json', process.env.IA_DIARIO || 'diario_am.json', process.env.IA_BASE || 'base_am.json', process.env.IA_CLAVES || 'claves_am.json', process.env.IA_APRENDIZAJE || 'aprendizaje.json', process.env.IA_HABILIDADES || 'habilidades_am.json', process.env.IA_STATS || 'stats_am.json', process.env.IA_BANDITS || 'bandits_am.json', process.env.IA_ITEMS || 'items_am.json', process.env.IA_NN_PESOS || 'nn_am.json', process.env.IA_NN_DATOS || 'datos_nn.json', process.env.IA_PSIQUE_ARCH || 'psique_am.json', process.env.IA_PREMIO || 'premio_am.json', process.env.IA_MAPA_ARCH || 'mapa_am.json', process.env.IA_AUTOPSIA_ARCH || 'autopsias_am.json', process.env.IA_LENGUAJE_ARCH || 'lenguaje_am.json', process.env.IA_CORPUS_ARCH || 'corpus_am.json', 'atascos_am.json', 'afecto_am.json', 'metas_am.json', 'nn_abasto_am.json', 'sesiones_am.json', 'forja_am.json', 'aldeanos_am.json', 'eventos_am.json', 'estructuras_am.json', 'sitio_am.json', 'charla_am.json', 'chat_real_am.jsonl']
+const RUTAS_MEM = [process.env.IA_MEMORIA || 'memoria_jugadores.json', process.env.IA_DIARIO || 'diario_am.json', process.env.IA_BASE || 'base_am.json', process.env.IA_CLAVES || 'claves_am.json', process.env.IA_APRENDIZAJE || 'aprendizaje.json', process.env.IA_HABILIDADES || 'habilidades_am.json', process.env.IA_STATS || 'stats_am.json', process.env.IA_BANDITS || 'bandits_am.json', process.env.IA_ITEMS || 'items_am.json', process.env.IA_NN_PESOS || 'nn_am.json', process.env.IA_NN_DATOS || 'datos_nn.json', process.env.IA_PSIQUE_ARCH || 'psique_am.json', process.env.IA_PREMIO || 'premio_am.json', process.env.IA_MAPA_ARCH || 'mapa_am.json', process.env.IA_AUTOPSIA_ARCH || 'autopsias_am.json', process.env.IA_LENGUAJE_ARCH || 'lenguaje_am.json', process.env.IA_CORPUS_ARCH || 'corpus_am.json', 'atascos_am.json', 'afecto_am.json', 'metas_am.json', 'nn_abasto_am.json', 'sesiones_am.json', 'forja_am.json', 'aldeanos_am.json', 'eventos_am.json', 'estructuras_am.json', 'sitio_am.json', 'ruta_nn_am.json', 'charla_am.json', 'chat_real_am.jsonl']
   .map((r) => (require('path').isAbsolute(r) ? r : require('path').join(__dirname, r)));
 persist.restaurar(RUTAS_MEM); // Render: disco efimero -> recupera la memoria del gist si esta configurado
 require('./respaldo').iniciar(RUTAS_MEM);
@@ -1372,12 +1372,22 @@ async function comerAlgo(bot, item) {
   }
 }
 
+let rutaNN = null;
 function irCerca(bot, pos, ms = 12000) {
   return new Promise(resolve => {
     let hecho = false;
+    let rx = null;
+    if (process.env.IA_RUTA_NN !== '0') {
+      try {
+        if (!rutaNN) { rutaNN = require('./ruta_nn').crear(); const g = setInterval(() => { rutaNN.guardar(); diag.estado.rutaNN = rutaNN.resumen(); }, 120000); if (g.unref) g.unref(); }
+        rx = rutaNN.rasgos(bot, pos, require('./camino').trazado(bot, pos, 2));
+        if (!rutaNN.debeIntentar(rx)) { diag.estado.rutaNN = rutaNN.resumen(); return resolve(false); }
+      } catch (e) { rx = null; }
+    }
     const fin = (v) => {
       if (hecho) return;
       hecho = true; clearTimeout(t);
+      if (rx) { try { rutaNN.resultado(rx, pos, v); } catch (e) { /* ignorar */ } }
       try { bot.pathfinder.setGoal(null); } catch (e) { /* ignorar */ }
       resolve(v);
     };
