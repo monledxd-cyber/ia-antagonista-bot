@@ -1,4 +1,5 @@
 const assert = require('assert');
+process.on('unhandledRejection', (e) => { console.error('rechazo sin manejar', e); process.exit(1); });
 const { Vec3 } = require('vec3');
 const { trazado, directo } = require('../camino');
 let muro = null, hueco = null;
@@ -11,7 +12,7 @@ const bot = {
     if (muro !== null && v.x === muro && v.y >= 0 && v.y <= 1) n = 'stone';
     return { name: n, boundingBox: n === 'air' ? 'empty' : 'block' };
   },
-  pathfinder: { setGoal() {} }, lookAt() {}, setControlState() {},
+  pathfinder: { setGoal() {} }, async lookAt(punto) { punto.minus(this.entity.position); }, setControlState() {},
 };
 assert.strictEqual(trazado(bot, new Vec3(8, 0, 0)), true, 'plano libre');
 muro = 4; assert.strictEqual(trazado(bot, new Vec3(8, 0, 0)), false, 'muro'); muro = null;

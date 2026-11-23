@@ -10,6 +10,8 @@ const BURN = process.env.IA_NN_BURN === undefined ? 16 : Math.max(0, Number(proc
 const TAU = process.env.IA_NN_TAU === undefined ? 0.004 : Number(process.env.IA_NN_TAU), ACT_EMA = process.env.IA_NN_EMA !== '0', KAPPA = process.env.IA_NN_KAPPA === undefined ? 0.5 : Number(process.env.IA_NN_KAPPA);
 const NSTEP = Math.max(1, Number(process.env.IA_NN_NSTEP) || 1);
 const TICK_MS = Number(process.env.IA_NN_MS) || 400;
+const SUAVE = process.env.IA_NN_SUAVE === undefined ? !!process.env.RENDER : process.env.IA_NN_SUAVE === '1';
+const TROZO = SUAVE ? 8 : 20, PAUSA = Number(process.env.IA_NN_PAUSA) || 120;
 
 let nnGuardar = null, nnSigterm = false;
 function rnn(w) {
@@ -181,21 +183,21 @@ function crearNN(bot, ruta, rutaDatos) {
   const clon = (r, ruido) => { const m = ser(r.m); if (ruido) for (const k of ['w1', 'u', 'w2', 'w3']) for (let i = 0; i < m[k].length; i++) m[k][i] += (Math.random() - 0.5) * ruido; return rnn(m); };
   let redes = [red], objetivos = [];
 
-  const cede = () => new Promise((r) => setImmediate(r));
+  const cede = () => new Promise((r) => (SUAVE ? setTimeout(r, bot._atraso > 100 ? PAUSA * 2.5 : PAUSA) : setImmediate(r)));
   let listo = false;
   async function precalentar(n = 6000, epocas = 12) {
     const casos = require('./nn_casos').generar(n);
     let t0 = Date.now();
     for (let e = 0; e < epocas; e++) {
       const lr = 0.02 * Math.pow(0.8, e);
-      for (let i = 0; i < casos.length; i++) { red.pre(casos[i].s, casos[i].q, lr); if ((i & 127) === 127 && Date.now() - t0 > 20) { await cede(); t0 = Date.now(); } }
+      for (let i = 0; i < casos.length; i++) { red.pre(casos[i].s, casos[i].q, lr); if ((i & 127) === 127 && Date.now() - t0 > TROZO) { await cede(); t0 = Date.now(); } }
     }
     st.pre++; sucio = true;
   }
   async function simular(n = Number(process.env.IA_NN_SIMN) || 3000) {
     const S = require('./nn_sim'), g = S.entrenarGen(red, n);
     let r, t0 = Date.now();
-    while (!(r = g.next()).done) { if (Date.now() - t0 > 20) { await cede(); t0 = Date.now(); } }
+    while (!(r = g.next()).done) { if (Date.now() - t0 > TROZO) { await cede(); t0 = Date.now(); } }
     st.sim++; st.simWin = r.value.win; st.base = r.value.base; sucio = true;
     diag.log('info', 'nn', `sim ${n} episodios: gana ${Math.round(r.value.win * 100)}% (experto ${Math.round(r.value.base * 100)}%)`);
   }
@@ -342,6 +344,21 @@ function crearNN(bot, ruta, rutaDatos) {
     st.ent += n; st.err = err / n; sucio = true;
   }
 
+  let entrenando = null, resto = 0;
+  function entrenarCola(n) {
+    if (!SUAVE) { entrenar(n); return null; }
+    resto = Math.min(300, resto + n);
+    if (entrenando) return entrenando;
+    entrenando = (async () => {
+      while (resto > 0) {
+        const t0 = Date.now();
+        do { const k = Math.min(resto, 2); entrenar(k); resto -= k; } while (resto > 0 && Date.now() - t0 < TROZO);
+        if (resto > 0) await cede();
+      }
+    })().catch(() => {}).then(() => { entrenando = null; });
+    return entrenando;
+  }
+
   const softmax = (q, T) => { const mx = Math.max(...q), e = q.map((v) => Math.exp((v - mx) / T)), s = e.reduce((a, b) => a + b, 0); return e.map((v) => v / s); };
   function elegirAccion(q, sd) {
     const e0 = Math.min(0.6, Math.max(0.04, 0.3 * Math.exp(-st.ent / 1500)) + 0.3 * Math.min(1, inc * 2));
@@ -400,7 +417,7 @@ function crearNN(bot, ruta, rutaDatos) {
   }
   const it = setInterval(() => {
     decidir();
-    if (!(bot.pvp && bot.pvp.target) && Date.now() - ultLibre > (process.env.RENDER ? 30000 : 15000) && (!(bot._atraso > 100) || Date.now() - ultLibre > 120000)) { ultLibre = Date.now(); entrenar(20); }
+    if (!(bot.pvp && bot.pvp.target) && Date.now() - ultLibre > (process.env.RENDER ? 30000 : 15000) && (!(bot._atraso > 100) || Date.now() - ultLibre > 120000)) { ultLibre = Date.now(); entrenarCola(20); }
   }, TICK_MS);
   let hpPrev = null;
   bot.on('health', () => { const v = bot.health; if (hpPrev !== null && v < hpPrev && Date.now() - ultTick > 120) decidir(); hpPrev = v; });
@@ -409,7 +426,26 @@ function crearNN(bot, ruta, rutaDatos) {
     if (!sucio) return;
     try { fs.writeFileSync(ruta, JSON.stringify({ m: ser(red.m), ms: redes.slice(1).map((r) => ser(r.m)), mt: objetivos.map((r) => ser(r.m)), st })); if (sucioEps || ++gDat % 10 === 0 || !fs.existsSync(rutaDatos)) { fs.writeFileSync(rutaDatos, JSON.stringify(eps)); sucioEps = false; } sucio = false; } catch (e) { /* ignorar */ }
   };
-  const gt = setInterval(guardar, process.env.RENDER ? 150_000 : 60_000);
+  let guardando = false;
+  async function guardarSuave() {
+    if (!sucio || guardando) return;
+    guardando = true; sucio = false;
+    try {
+      const js = (r) => JSON.stringify(ser(r.m));
+      const m = js(red), ms = [], mt = [];
+      await cede();
+      for (const r of redes.slice(1)) { ms.push(js(r)); await cede(); }
+      for (const r of objetivos) { mt.push(js(r)); await cede(); }
+      const txt = '{"m":' + m + ',"ms":[' + ms.join(',') + '],"mt":[' + mt.join(',') + '],"st":' + JSON.stringify(st) + '}';
+      fs.writeFileSync(ruta, txt);
+      if (sucioEps || ++gDat % 10 === 0 || !fs.existsSync(rutaDatos)) {
+        const partes = []; let t0 = Date.now();
+        for (const e of eps.slice()) { partes.push(JSON.stringify(e)); if (Date.now() - t0 > TROZO) { await cede(); t0 = Date.now(); } }
+        fs.writeFileSync(rutaDatos, '[' + partes.join(',') + ']'); sucioEps = false;
+      }
+    } catch (e) { sucio = true; } finally { guardando = false; }
+  }
+  const gt = setInterval(SUAVE ? guardarSuave : guardar, process.env.RENDER ? 150_000 : 60_000);
   nnGuardar = guardar;
   if (!nnSigterm) { nnSigterm = true; process.prependOnceListener('SIGTERM', () => { try { if (nnGuardar) nnGuardar(); } catch (e) { /* ignorar */ } }); }
   bot.once('end', () => { clearInterval(it); clearInterval(gt); guardar(); });
@@ -421,8 +457,9 @@ function crearNN(bot, ruta, rutaDatos) {
       for (const m of pend.splice(0)) { m.hp2 = bot.health; m.rhp2 = null; cerrarMuestra(m, extra / Math.max(1, n), false); }
       if (act.length) { act[act.length - 1].fin = true; eps.push(act); sucioEps = true; let tot = eps.reduce((a, e) => a + e.length, 0); while (tot > 4000 && eps.length > 1) tot -= eps.shift().length; }
       act = []; hs = redes.map((r) => r.cero());
-      entrenar(150);
+      const tr = entrenarCola(150);
       if (bot._bandits) bot._bandits.nnExtra = {};
+      if (tr) return tr.then(() => guardarSuave());
       guardar();
     },
     autopsia: () => {
@@ -431,7 +468,7 @@ function crearNN(bot, ruta, rutaDatos) {
       for (let k = 0; k < Math.min(8, ep.length); k++) { const q = ep[ep.length - 1 - k]; q.r = Math.max(-3, q.r - 0.7 * Math.pow(0.7, k)); }
       if (!act.length) { for (let k = 0; k < 30; k++) { const i = k % redes.length; redes[i].tdVentana(ep, Math.max(0, ep.length - VENT), LR, objetivos[i]); } sucio = true; }
     },
-    precalentar, simular, sugerir: () => (ultSug === null ? null : ACC[ultSug]), predAtaque: () => (ultPred && ultPred.length >= 5 ? { swing: c((ultPred[3] + 0.8) / 1.6, 0, 1), hurt: c((ultPred[4] + 0.8) / 1.6, 0, 1), fiable: st.pv === 2 && st.pn > 150 && st.pe < st.pb } : null), predRival: () => (ultPred ? { cierre: -ultPred[0] * 3, lateral: ultPred[1] * 3, altura: ultPred[2] * 2 } : null), estado: () => st, activo, guardar, ACC, entrenar, _estadoDe: estado,
+    precalentar, simular, entrenarCola, guardarSuave, sugerir: () => (ultSug === null ? null : ACC[ultSug]), predAtaque: () => (ultPred && ultPred.length >= 5 ? { swing: c((ultPred[3] + 0.8) / 1.6, 0, 1), hurt: c((ultPred[4] + 0.8) / 1.6, 0, 1), fiable: st.pv === 2 && st.pn > 150 && st.pe < st.pb } : null), predRival: () => (ultPred ? { cierre: -ultPred[0] * 3, lateral: ultPred[1] * 3, altura: ultPred[2] * 2 } : null), estado: () => st, activo, guardar, ACC, entrenar, _estadoDe: estado,
   };
   bot._nn = api;
   return api;

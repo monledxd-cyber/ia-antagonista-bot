@@ -137,3 +137,11 @@ Las competencias ya no esquivan al SLM. Intenciones nuevas calculo, ecuacion, ph
   - nn: entrenamiento en reposo cada 30 s con 20 pasos (cada 2 min como minimo aunque haya atraso), guardado cada 2,5 min y al recibir SIGTERM.
   - ruta_nn: no aprende ni salta rutas si esta atrapado; ignora cancelaciones ajenas (GoalChanged, PathStopped); no salta nada si la tasa de exito reciente es menor a 0,25.
   - camino directo cede el control si hay combate, si recibe dano o si otro modulo fija una meta.
+
+### sividi toile v3.000.126
+- Medido con un servidor local (flying-squid) y CPU limitada a 0,1: el A* del pathfinder gastaba casi todo en getBlock (crear un Block y buscar block entities por cada consulta) y en getNumEntitiesAt (clave de texto por consulta).
+- bloques_cache.js: getBlock del pathfinder con cache por posicion (clave numerica, ventana de 256 bloques, tope 20000 bloques, unos 10 MB; se limpia al empezar cada ruta, con blockUpdate, al cargar o descargar chunks, al reaparecer, a los 5 s, tras 10 s sin uso y al desconectar) e indice numerico de entidades. Las rutas salen identicas a las originales (test/bloques_cache.js, con y sin dig y con entidades) y el A* va unas 2,9 veces mas rapido en el banco de pruebas. IA_BLOQUES_CACHE=0 lo desactiva.
+- camino.js: lookAt recibia un objeto plano y fallaba con "point.minus is not a function", asi que el caminar directo nunca giraba hacia el destino y siempre abortaba. Corregido con Vec3; el test usa un lookAt estricto. En el servidor local ahora llega 9 de 9.
+- nn: en Render el entrenamiento tras cada pelea (150 pasos, unos 250 ms de CPU) y el guardado se reparten en trozos de 8 ms con pausas, igual que el calentamiento inicial. IA_NN_SUAVE=0/1 lo fuerza.
+- Panel: "Cache de bloques (pathfinder)" y "Camino directo" (intentos, llegadas, abortos).
+- Resultado en el servidor local con 0,1 CPU: tick de fisica 41 % del tiempo (39 ms de media, maximo 1,1 s) pasa a 1,15 % (0,6 ms, maximo 28 ms), 20 ticks por segundo en vez de 10, y ningun bloqueo del bucle.

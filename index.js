@@ -12,6 +12,7 @@ dns.setDefaultResultOrder('ipv4first'); // fuerza IPv4 antes que IPv6 en toda la
 
 const mineflayer = require('mineflayer');
 const { pathfinder, Movements, goals } = require('mineflayer-pathfinder');
+require('./bloques_cache').instalar(Movements);
 const pvpPlugin = require('mineflayer-pvp').plugin;
 const { autoCrystal } = require('mineflayer-autocrystal');
 const { iniciarCombate } = require('./combate');
