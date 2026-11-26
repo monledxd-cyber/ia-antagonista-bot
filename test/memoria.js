@@ -3,7 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { crearMemoria } = require('../memoria');
-const f = path.join(os.tmpdir(), 'mem_test_' + process.pid + '.json');
+const f = path.join(require('./_tmp')('mem'), 'm.json');
 const base = (n, esc, armas) => ({ visitas: 3, primera: 1, ultima: 2, muertes: 0, mato: 1, trampas: 0, armas, huyo: 0, obs: { escudo: esc }, n, lugares: {}, pg: 2, pp: 1 });
 fs.writeFileSync(f, JSON.stringify({
   a: base(100, 60, { diamond_axe: 10 }), b: base(100, 50, { diamond_axe: 8 }), c: base(100, 70, { diamond_sword: 3 }),

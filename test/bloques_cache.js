@@ -87,4 +87,13 @@ const fr = M1.getBlock(new Vec3(5.5, alt(5, 5), 5.5), 0, 0, 0);
 assert.ok(fr && typeof fr.height === 'number');
 M1.allowEntityDetection = false;
 assert.strictEqual(M1.getNumEntitiesAt(p, 0, 0, 0), 0);
+const nl = bot.listenerCount('blockUpdate');
+for (let i = 0; i < 30; i++) { const m = mov(true); m.getBlock(p, 0, 0, 0); m.getBlock(q, 0, 0, 0); }
+assert.strictEqual(bot.listenerCount('blockUpdate'), nl, 'no acumula listeners por Movements');
+assert.strictEqual(bot.listenerCount('chunkColumnLoad') <= 2, true);
+const otro = mov(false);
+otro.getBlock(p, 0, 0, 0);
+w.setBlockStateId(p, B.stone.defaultState);
+assert.strictEqual(otro.getBlock(p, 0, 0, 0).name, 'stone', 'cada instancia se invalida');
+w.setBlockStateId(p, B.air.defaultState);
 console.log('bloques_cache ok ' + JSON.stringify(R.resumen(M1)));

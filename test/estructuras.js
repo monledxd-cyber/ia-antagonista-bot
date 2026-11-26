@@ -18,7 +18,7 @@ Object.assign(bot, {
 });
 const eventos = [];
 bot._eventos = { registrar: (t, x) => eventos.push(x) };
-const h = { bot, diag: { log() {} }, o: { irCerca: async () => true }, items: () => [], cuenta: () => 0, tiene: () => true, libre: () => true, dormir: async () => {}, VALIOSO: /diamond/, ruta: '/tmp/est_test_' + process.pid + '.json' };
+const h = { bot, diag: { log() {} }, o: { irCerca: async () => true }, items: () => [], cuenta: () => 0, tiene: () => true, libre: () => true, dormir: async () => {}, VALIOSO: /diamond/, ruta: require('path').join(require('./_tmp')('est'), 'e.json') };
 (async () => {
   const e = crearEstructuras(h);
   e.escanear();

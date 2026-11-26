@@ -138,6 +138,10 @@ Las competencias ya no esquivan al SLM. Intenciones nuevas calculo, ecuacion, ph
   - ruta_nn: no aprende ni salta rutas si esta atrapado; ignora cancelaciones ajenas (GoalChanged, PathStopped); no salta nada si la tasa de exito reciente es menor a 0,25.
   - camino directo cede el control si hay combate, si recibe dano o si otro modulo fija una meta.
 
+### sividi toile v3.000.127
+- bloques_cache.js: los listeners de la cache (blockUpdate, chunkColumnLoad/Unload, respawn) se registran una sola vez por bot y no por cada Movements; cavar() crea un Movements nuevo en cada llamada y antes cada uno dejaba sus listeners y su cache colgados. Ahora hay maximo 6 caches por bot, se vacian tras 10 s sin uso, se sueltan tras 120 s y todo se libera al terminar la sesion.
+- Tests: cada test usa su propia carpeta temporal (test/_tmp.js la borra al salir). Antes estructuras, habitos, memoria y smoke usaban archivos con el pid en /tmp y, al reutilizarse un pid, leian datos viejos y fallaban 1 de cada 8 veces.
+
 ### sividi toile v3.000.126
 - Medido con un servidor local (flying-squid) y CPU limitada a 0,1: el A* del pathfinder gastaba casi todo en getBlock (crear un Block y buscar block entities por cada consulta) y en getNumEntitiesAt (clave de texto por consulta).
 - bloques_cache.js: getBlock del pathfinder con cache por posicion (clave numerica, ventana de 256 bloques, tope 20000 bloques, unos 10 MB; se limpia al empezar cada ruta, con blockUpdate, al cargar o descargar chunks, al reaparecer, a los 5 s, tras 10 s sin uso y al desconectar) e indice numerico de entidades. Las rutas salen identicas a las originales (test/bloques_cache.js, con y sin dig y con entidades) y el A* va unas 2,9 veces mas rapido en el banco de pruebas. IA_BLOQUES_CACHE=0 lo desactiva.
