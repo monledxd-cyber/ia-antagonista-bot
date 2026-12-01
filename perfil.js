@@ -27,9 +27,21 @@ function instalar() {
   };
 }
 
+function paquetes(bot) {
+  const c = bot && bot._client;
+  if (!c || c._perfilado || typeof c.emit !== 'function') return;
+  c._perfilado = true;
+  const orig = c.emit;
+  c.emit = function (ev, a, m) {
+    if (!m || m.name !== ev) return orig.apply(this, arguments);
+    const t = process.hrtime.bigint();
+    try { return orig.apply(this, arguments); } finally { medir('paquete ' + ev, Number(process.hrtime.bigint() - t) / 1e6); }
+  };
+}
+
 function tabla(n = 15) {
   const s = (Date.now() - t0) / 1000 || 1;
   return [...datos.entries()].sort((a, b) => b[1].ms - a[1].ms).slice(0, n).map(([k, d]) => ({ k, n: d.n, ms: Math.round(d.ms), prom: +(d.ms / d.n).toFixed(2), max: Math.round(d.max), pct: +(d.ms / 10 / s).toFixed(2) }));
 }
 const reiniciar = () => { datos.clear(); t0 = Date.now(); };
-module.exports = { instalar, medir, tabla, reiniciar };
+module.exports = { instalar, paquetes, medir, tabla, reiniciar };

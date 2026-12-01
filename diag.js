@@ -66,7 +66,7 @@ ${Object.entries(extra.estado || {}).map(([k, v]) => fila(k, typeof v === 'objec
 <h2>Perfil CPU (temporizadores, % del tiempo real)</h2><table><tr><td class=s>origen</td><td class=s>% | veces | prom ms | max ms</td></tr>${require('./perfil').tabla().map((x) => fila(x.k, x.pct + '% | ' + x.n + ' | ' + x.prom + ' | ' + x.max)).join('')}</table>
 ${estado.auditoria ? '<h2>Auditoria de pasos</h2><table>' + [['Nunca corrieron (sin condiciones)', 'nunca'], ['Fallan siempre', 'siempreFalla'], ['Sin cambio verificable', 'dudosos'], ['Lentos', 'lentos'], ['Funcionan', 'bien']].map(([t, k]) => fila(t, estado.auditoria[k].join(', ') || '-')).join('') + '</table>' : ''}
 ${estado.entorno ? '<h2>Entorno (cada 20 s)</h2><pre>' + esc(estado.entorno) + '</pre>' : ''}
-${estado.cacheBloques ? '<h2>Cache de bloques (pathfinder)</h2><pre>' + esc(JSON.stringify(estado.cacheBloques)) + '</pre>' : ''}
+${estado.pfBloques ? '<h2>Bloques del pathfinder</h2><pre>' + esc(JSON.stringify(estado.pfBloques)) + '</pre>' : ''}
 ${estado.camino ? '<h2>Camino directo</h2><pre>' + esc(JSON.stringify(estado.camino)) + '</pre>' : ''}
 <h2>Errores de codigo</h2>${estado.erroresCodigo.length ? estado.erroresCodigo.slice(-3).map((x) => `<pre>${esc(new Date(x.t).toISOString() + '\n' + x.msg)}</pre>`).join('') : '<div class=s>ninguno</div>'}
 <h2>Ultimos eventos</h2><table>${eventos.slice(-80).reverse().map((x) => `<tr><td class=s>${new Date(x.t).toISOString().slice(11, 19)}</td><td class="${x.nivel === 'error' ? 'e' : x.nivel === 'warn' ? 'w' : 's'}">${esc(x.modulo)}</td><td>${esc(x.msg)}</td></tr>`).join('')}</table>`;

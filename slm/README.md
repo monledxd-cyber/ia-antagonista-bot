@@ -138,6 +138,13 @@ Las competencias ya no esquivan al SLM. Intenciones nuevas calculo, ecuacion, ph
   - ruta_nn: no aprende ni salta rutas si esta atrapado; ignora cancelaciones ajenas (GoalChanged, PathStopped); no salta nada si la tasa de exito reciente es menor a 0,25.
   - camino directo cede el control si hay combate, si recibe dano o si otro modulo fija una meta.
 
+### sividi toile v3.000.128
+- pf_bloques.js reemplaza a bloques_cache.js. Con el mundo real del servidor local la cache de 126/127 gastaba mas CPU que no tener nada (retenia hasta 20000 Block y el GC llegaba al 36 %), asi que se quito.
+- getBlock del pathfinder ahora lee solo el estado del bloque desde la columna y devuelve un objeto minimo con las mismas propiedades (plantilla compartida por estado; no se retiene nada). Mundo real, CPU completa: 480 -> 93 us por nodo de A* (5x), GC 5 % -> 1 %. Caminos identicos al original: 6468 bloques y 36 rutas completas (estado, nodos, costo y camino) sin una diferencia. Solo se instala si getBlock/getNumEntitiesAt coinciden con el codigo auditado.
+- sitio.js lee con la misma lectura: elegir base pasa de 255 a 35 ms de CPU por evaluacion con el mismo resultado (a 0,1 CPU eran 2,5-4 s sin responder).
+- Panel: el perfil de CPU incluye el tiempo por tipo de paquete; "Bloques del pathfinder" reemplaza a "Cache de bloques".
+- dev/: banco de pruebas (servidor local, corrida a 0,1 CPU con cgroup, benchmarks de A* y de sitio, analizador de cpuprofile).
+
 ### sividi toile v3.000.127
 - bloques_cache.js: los listeners de la cache (blockUpdate, chunkColumnLoad/Unload, respawn) se registran una sola vez por bot y no por cada Movements; cavar() crea un Movements nuevo en cada llamada y antes cada uno dejaba sus listeners y su cache colgados. Ahora hay maximo 6 caches por bot, se vacian tras 10 s sin uso, se sueltan tras 120 s y todo se libera al terminar la sesion.
 - Tests: cada test usa su propia carpeta temporal (test/_tmp.js la borra al salir). Antes estructuras, habitos, memoria y smoke usaban archivos con el pid en /tmp y, al reutilizarse un pid, leian datos viejos y fallaban 1 de cada 8 veces.

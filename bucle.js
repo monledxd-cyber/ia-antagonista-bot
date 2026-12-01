@@ -42,9 +42,10 @@ function crearBucle(bot) {
     const yo = bot.entity && bot.entity.position;
     bot._sinJugadores = !yo || !Object.values(bot.entities).some((e) => e && e.type === 'player' && e !== bot.entity && e.position && e.position.distanceTo(yo) < 64);
   }, 2000);
-  const ent = setInterval(() => { try { if (bot.entity) diag.estado.entorno = require('./entorno').mapa(bot); diag.estado.cacheBloques = require('./bloques_cache').resumen(bot._movBase); diag.estado.camino = require('./camino').resumen(); } catch (e) { /* ignorar */ } }, 20000);
+  const ent = setInterval(() => { try { if (bot.entity) diag.estado.entorno = require('./entorno').mapa(bot); diag.estado.pfBloques = require('./pf_bloques').resumen(bot._movBase); diag.estado.camino = require('./camino').resumen(); } catch (e) { /* ignorar */ } }, 20000);
   const rep = setInterval(() => { diag.estado.bucle = `max ${max} ms prom ${n ? Math.round(suma / n) : 0} ms`; max = 0; n = 0; suma = 0; }, 30_000);
   require('./bloques_rapido').instalar(bot);
+  require('./perfil').paquetes(bot);
   for (const nombre of ['findBlocks', 'findBlock']) {
     const orig = bot[nombre];
     if (typeof orig !== 'function') continue;

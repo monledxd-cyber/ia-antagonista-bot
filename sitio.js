@@ -3,6 +3,7 @@
 // y sus rasgos pierden peso; si se recupera sin que nadie lo toque, ganan. Ningun sitio esta fijado a mano.
 const fs = require('fs');
 const { Vec3 } = require('vec3');
+const { lector } = require('./pf_bloques');
 
 const RASGOS = ['madera', 'agua', 'piedra', 'refugio', 'plano', 'trafico', 'peligro', 'lejos'];
 const W0 = [0.8, 0.5, 0.4, 0.6, 0.3, -1.0, -1.5, -0.5];
@@ -12,7 +13,8 @@ function crearSitio(bot, ruta) {
   let d = { w: W0.slice(), trafico: {}, sitios: {}, n: 0 }, sucio = false;
   try { const j = JSON.parse(fs.readFileSync(ruta, 'utf8')); if (j && Array.isArray(j.w) && j.w.length === W0.length) d = Object.assign(d, j); } catch (e) { /* nuevo */ }
   const celda = (x, z) => Math.floor(x / CEL) + ',' + Math.floor(z / CEL);
-  const blk = (x, y, z) => { try { return bot.blockAt(new Vec3(x, y, z)); } catch (e) { return null; } };
+  const leer = lector(bot);
+  const blk = (x, y, z) => { try { return leer(x, y, z); } catch (e) { return null; } };
   const nom = (b) => (b && b.name) || '';
 
   function muestrearTrafico() {
